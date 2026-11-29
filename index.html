@@ -1,0 +1,1010 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>الفتوحات الإسلامية - خريطة ذهنية</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Tajawal:wght@400;500;700&display=swap"
+        rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Cairo', 'Tajawal', sans-serif;
+            background-color: #f8fafc;
+            background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+            background-size: 22px 22px;
+            color: #0f172a;
+            overflow-x: hidden;
+        }
+
+        /* Smooth horizontal RTL tree layout for desktop/tablet */
+        .tree-node-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 44px;
+        }
+
+        .tree-children-shell {
+            display: grid;
+            grid-template-rows: 1fr;
+            transition: grid-template-rows 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .tree-children-shell.collapsed {
+            grid-template-rows: 0fr;
+        }
+
+        .tree-children-inner {
+            overflow: hidden;
+        }
+
+        /* On desktop, allow emerging nodes & shadows to render without clipping */
+        @media (min-width: 768px) {
+            .tree-children-shell {
+                display: block;
+            }
+
+            .tree-children-shell.collapsed {
+                display: none;
+            }
+
+            .tree-children-inner {
+                overflow: visible;
+            }
+        }
+
+        .tree-children {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            position: relative;
+        }
+
+        /* NotebookLM clean pill/card node aesthetic */
+        .mind-pill {
+            transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1),
+                box-shadow 0.2s cubic-bezier(0.4, 0, 0.2, 1),
+                border-color 0.2s ease;
+            user-select: none;
+            will-change: transform, opacity;
+        }
+
+        .mind-pill:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 16px -4px rgba(15, 23, 42, 0.1), 0 2px 6px -2px rgba(15, 23, 42, 0.05);
+        }
+
+        /* Smooth '+' / '−' toggle icon rotation */
+        .toggle-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .toggle-btn[data-expanded="true"] .toggle-icon {
+            transform: rotate(180deg);
+        }
+
+        /* Custom subtle scrollbars for canvas */
+        #canvas-viewport::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        #canvas-viewport::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+
+        #canvas-viewport::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+
+        #canvas-viewport::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        /* Mobile stacked tree fallback */
+        @media (max-width: 767px) {
+            .tree-node-wrapper {
+                flex-direction: column;
+                align-items: stretch;
+                gap: 0;
+            }
+
+            .tree-children-shell {
+                margin-top: 8px;
+            }
+
+            .tree-children-shell.collapsed {
+                margin-top: 0;
+            }
+
+            .tree-children {
+                padding-right: 16px;
+                margin-right: 12px;
+                padding-top: 2px;
+                padding-bottom: 4px;
+                border-right: 2px solid #cbd5e1;
+                gap: 10px;
+                transition: opacity 0.28s ease, transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+            }
+
+            .tree-children-shell.collapsed .tree-children {
+                opacity: 0;
+                transform: translateX(8px);
+            }
+
+            #mindmap-svg {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+
+<body class="min-h-screen flex flex-col">
+
+    <!-- Minimal Notebook-Style Top Bar -->
+    <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200/80 px-4 sm:px-6 py-3">
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+            <!-- Title & Subtitle -->
+            <div class="flex items-center gap-3">
+                <div
+                    class="w-9 h-9 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-600 flex items-center justify-center shrink-0">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M7 20l4-16m2 16l4-16M6 9h14M4 15h14" />
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-extrabold text-slate-900 leading-tight">الفتوحات الإسلامية</h1>
+                    <p class="text-xs text-slate-500 font-medium">خريطة ذهنية تفاعلية • مادة التاريخ</p>
+                </div>
+            </div>
+
+            <!-- Toolbar Controls -->
+            <div class="flex items-center gap-2 flex-wrap">
+                <button onclick="expandAll()"
+                    class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200/80 text-slate-700 text-xs font-bold border border-slate-200 transition flex items-center gap-1.5">
+                    <span>+</span>
+                    <span>توسيع الكل</span>
+                </button>
+                <button onclick="collapseAll()"
+                    class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200/80 text-slate-700 text-xs font-bold border border-slate-200 transition flex items-center gap-1.5">
+                    <span>−</span>
+                    <span>طي الكل</span>
+                </button>
+                <button onclick="resetView()"
+                    class="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold border border-slate-200 shadow-sm transition flex items-center gap-1.5">
+                    <svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" stroke-width="2"
+                        viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                            d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                    </svg>
+                    <span>إعادة ضبط العرض</span>
+                </button>
+
+                <!-- Zoom Controls (Desktop) -->
+                <div class="hidden md:flex items-center bg-slate-100 rounded-lg border border-slate-200 p-0.5 mr-1">
+                    <button onclick="adjustZoom(-0.1)" title="تصغير"
+                        class="w-7 h-7 rounded-md hover:bg-white text-slate-700 font-bold text-sm transition">−</button>
+                    <span id="zoom-label"
+                        class="px-2 text-xs font-bold text-slate-600 min-w-[44px] text-center">100%</span>
+                    <button onclick="adjustZoom(0.1)" title="تكبير"
+                        class="w-7 h-7 rounded-md hover:bg-white text-slate-700 font-bold text-sm transition">+</button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Interactive Mind Map Canvas -->
+    <main id="canvas-viewport"
+        class="flex-1 relative overflow-auto p-4 sm:p-8 lg:p-12 cursor-grab active:cursor-grabbing">
+        <div id="zoom-stage"
+            class="relative inline-block min-w-full transition-transform duration-150 origin-top-right">
+            <!-- Dynamic SVG Bezier Connector Layer -->
+            <svg id="mindmap-svg" class="absolute inset-0 w-full h-full pointer-events-none z-0"></svg>
+
+            <!-- Tree Root Mount Point -->
+            <div id="mindmap-root" class="relative z-10 py-4"></div>
+        </div>
+    </main>
+
+    <!-- Clean Node Detail Drawer / Popover -->
+    <div id="detail-drawer"
+        class="fixed bottom-4 left-4 right-4 sm:right-auto sm:w-96 z-40 bg-white rounded-2xl border border-slate-200 shadow-xl p-4 transform translate-y-[120%] opacity-0 transition-all duration-200 pointer-events-none">
+        <div class="flex items-start justify-between gap-3 pb-2.5 border-b border-slate-100">
+            <div class="flex items-center gap-2">
+                <span id="drawer-dot" class="w-3 h-3 rounded-full bg-indigo-500 shrink-0"></span>
+                <span id="drawer-category" class="text-[11px] font-bold text-slate-500">تفاصيل الملاحظة</span>
+            </div>
+            <button onclick="closeDrawer()"
+                class="w-6 h-6 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-700 flex items-center justify-center text-xs font-bold">✕</button>
+        </div>
+        <h3 id="drawer-title" class="text-sm sm:text-base font-extrabold text-slate-900 mt-2.5 leading-snug"></h3>
+        <p id="drawer-note" class="text-xs sm:text-sm text-slate-600 mt-1.5 leading-relaxed"></p>
+    </div>
+
+    <!-- Subtle Bottom Hint -->
+    <footer class="bg-white/80 border-t border-slate-200/70 px-4 py-2 text-center text-[11px] text-slate-500">
+        انقر على زر <span class="font-bold text-slate-700">(+ / −)</span> لطي أو توسيع الفروع • انقر على أي بطاقة لعرض
+        تفاصيلها كاملة
+    </footer>
+
+    <script>
+        // ==================== EXACT DATA FROM NOTES ====================
+        const mindMapData = {
+            id: "root",
+            title: "الفتوحات الإسلامية",
+            subtitle: "حركات عسكرية قام بها المسلمون لتوسيع رقعة الدولة الإسلامية ونشر الدين الإسلامي",
+            note: "الفتوحات الإسلامية: هي الحركات العسكرية التي قام بها المسلمون لتوسيع رقعة الدولة الإسلامية ونشر الدين الإسلامي.",
+            color: "indigo",
+            expanded: true,
+            children: [
+                {
+                    id: "branch-1",
+                    title: "أسباب الفتوحات الإسلامية والسياق العام",
+                    note: "الدوافع الرئيسية للفتوحات الإسلامية وأوضاع القوى العظمى المجاورة والخلفاء الراشدين.",
+                    color: "amber",
+                    expanded: true,
+                    children: [
+                        {
+                            id: "b1-causes",
+                            title: "أسباب الفتوحات (5 أسباب)",
+                            note: "الأسباب الخمسة التي دفعت المسلمين للقيام بالفتوحات الإسلامية.",
+                            color: "amber",
+                            expanded: false,
+                            children: [
+                                { id: "b1-c1", title: "1. نشر الإسلام", note: "السبب الأول: تبليغ الرسالة ونشر الدين الإسلامي." },
+                                { id: "b1-c2", title: "2. الدفاع عن الدولة الإسلامية", note: "السبب الثاني: تأمين حدود الدولة الإسلامية وحمايتها." },
+                                { id: "b1-c3", title: "3. القضاء على الدول المجاورة المعادية", note: "السبب الثالث: القضاء على خطر الإمبراطوريات المجاورة المعادية للدولة الإسلامية." },
+                                { id: "b1-c4", title: "4. الرغبة في الاستقرار", note: "السبب الرابع: تحقيق الأمن والاستقرار للمسلمين والدولة." },
+                                { id: "b1-c5", title: "5. الأهمية الاقتصادية", note: "السبب الخامس: الأهمية الاقتصادية والموارد لتعزيز قوة الدولة." }
+                            ]
+                        },
+                        {
+                            id: "b1-powers",
+                            title: "الدولتان العظميان آنذاك",
+                            note: "القوى العظمى التي كانت تسيطر على المناطق المجاورة للجزيرة العربية.",
+                            color: "amber",
+                            expanded: false,
+                            children: [
+                                { id: "b1-p1", title: "الإمبراطورية الفارسية (الساسانية)", note: "الدولة الساسانية في بلاد فارس والعراق." },
+                                { id: "b1-p2", title: "الإمبراطورية البيزنطية (الروم)", note: "الدولة البيزنطية (الروم) في بلاد الشام ومصر." },
+                                { id: "b1-p3", title: "وضع الدولتين: حالة صراع دائم واضطهاد السكان في تلك المناطق (سقوط دولة الساسانيين والبيزنطيين لاحقاً)", note: "كانتا في حالة صراع دائم فيما بينهما مع اضطهاد السكان في تلك المناطق، وانتهت الفتوحات بسقوط دولة الساسانيين والبيزنطيين." }
+                            ]
+                        },
+                        {
+                            id: "b1-caliphs",
+                            title: "الخلفاء الراشدون",
+                            note: "الخلفاء الراشدون الأربعة الذين قادوا الدولة الإسلامية بعد وفاة الرسول ﷺ.",
+                            color: "amber",
+                            expanded: false,
+                            children: [
+                                { id: "b1-cal1", title: "أبو بكر الصديق", note: "أول الخلفاء الراشدين، بدأت في عهده توجيه الجيوش نحو الشام والعراق." },
+                                { id: "b1-cal2", title: "عمر بن الخطاب", note: "ثاني الخلفاء الراشدين (13 هـ - 23 هـ)، شهد عهده فتوحات الشام وفارس ومصر وبيت المقدس." },
+                                { id: "b1-cal3", title: "عثمان بن عفان", note: "ثالث الخلفاء الراشدين (23 هـ - 35 هـ)، بدأت في عهده فتوحات بلاد المغرب." },
+                                { id: "b1-cal4", title: "علي بن أبي طالب", note: "رابع الخلفاء الراشدين." }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    id: "branch-2",
+                    title: "فتوحات العرب (إيران وبيزنطة - بلاد الشام والعراق)",
+                    note: "التوسعات الإسلامية على الجبهتين الفارسية والبيزنطية.",
+                    color: "emerald",
+                    expanded: true,
+                    children: [
+                        {
+                            id: "b2-persia",
+                            title: "الجبهة الفارسية (العراق وإيران 13 هـ - 23 هـ / 634 - 644 م)",
+                            note: "الفتوحات الإسلامية في العراق وبلاد فارس (13 هـ - 23 هـ / 634 - 644 م).",
+                            color: "emerald",
+                            expanded: false,
+                            children: [
+                                { id: "b2-pe1", title: "الانطلاق من العراق وأطراف الجزيرة العربية", note: "انطلقت الجيوش الإسلامية من العراق ومن أطراف الجزيرة العربية نحو الجبهة الفارسية." },
+                                { id: "b2-pe2", title: "معركة القادسية (15 هـ): قسمت الجيش الساساني إلى قسمين", note: "وقعت معركة القادسية سنة 15 هـ، وقسمت الجيش الساساني إلى قسمين." },
+                                { id: "b2-pe3", title: "معركة فاصلة للفرس (16 هـ)", note: "معركة فاصلة ضد الفرس سنة 16 هـ." },
+                                { id: "b2-pe4", title: "إفناء الدولة الفارسية (21 هـ)", note: "تمكن المسلمون من إفناء الدولة الفارسية نهائياً سنة 21 هـ." }
+                            ]
+                        },
+                        {
+                            id: "b2-byzantine",
+                            title: "الجبهة البيزنطية (بلاد الشام)",
+                            note: "الفتوحات الإسلامية في بلاد الشام ضد الإمبراطورية البيزنطية.",
+                            color: "emerald",
+                            expanded: false,
+                            children: [
+                                { id: "b2-by1", title: "الجيوش الإسلامية بقيادة أبو بكر الصديق وخالد بن الوليد", note: "الجيوش الإسلامية التي اتجهت إلى فتح بلاد الشام ومصر (أبو بكر الصديق، خالد بن الوليد، عمرو بن العاص)." },
+                                { id: "b2-by2", title: "معركة اليرموك (15 هـ / 636 م): هزيمة الروم", note: "معركة اليرموك سنة 15 هـ / 636 م وهزيمة الروم البيزنطيين." },
+                                { id: "b2-by3", title: "فتح بيت المقدس (16 هـ / 637 م): في عهد عمر بن الخطاب", note: "فتح بيت المقدس سنة 16 هـ / 637 م في عهد الخليفة عمر بن الخطاب." }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    id: "branch-3",
+                    title: "الفتوحات في اتجاه مصر وبلاد المغرب والأندلس",
+                    note: "امتداد الفتوحات الإسلامية نحو شمال إفريقيا وشبه الجزيرة الإيبيرية.",
+                    color: "sky",
+                    expanded: true,
+                    children: [
+                        {
+                            id: "b3-egypt",
+                            title: "فتح مصر (20 هـ / 641 م)",
+                            note: "فتح مصر سنة 20 هـ / 641 م واتخاذها قاعدة للانطلاق غرباً.",
+                            color: "sky",
+                            expanded: false,
+                            children: [
+                                { id: "b3-eg1", title: "القائد: عمرو بن العاص في عهد عمر بن الخطاب (توفي 18 هـ / 23 هـ - 644 م)", note: "في عهد عمر بن الخطاب تمكن عمرو بن العاص من فتح مصر سنة 20 هـ / 641 م (توفي عمر بن الخطاب سنة 18 هـ / 23 هـ - 644 م)." },
+                                { id: "b3-eg2", title: "تأسيس مدينة الفسطاط: لتكون قاعدة لنشر الجيوش العربية إلى المغرب والأندلس", note: "تأسيس مدينة الفسطاط لتكون قاعدة لنشر الجيوش العربية إلى بلاد المغرب والأندلس." }
+                            ]
+                        },
+                        {
+                            id: "b3-maghreb",
+                            title: "فتح بلاد المغرب",
+                            note: "مراحل فتح بلاد المغرب ونشر الإسلام فيها.",
+                            color: "sky",
+                            expanded: false,
+                            children: [
+                                { id: "b3-ma1", title: "بداية الفتح (27 هـ / 647 م) في عهد عثمان بن عفان (23 هـ - 35 هـ)", note: "بدأ فتح بلاد المغرب سنة 27 هـ / 647 م في عهد الخليفة عثمان بن عفان (23 هـ - 35 هـ)." },
+                                { id: "b3-ma2", title: "تأسيس مدينة القيروان (50 هـ / 670 م): على يد عقبة بن نافع", note: "تأسيس مدينة القيروان سنة 50 هـ / 670 م على يد القائد عقبة بن نافع." },
+                                { id: "b3-ma3", title: "الدعوة إلى الإسلام للبربر (المدينة، عبد الله بن أبي السرح، عقبة بن نافع)", note: "الدعوة إلى الإسلام للبربر بمشاركة عبد الله بن أبي السرح وعقبة بن نافع." },
+                                { id: "b3-ma4", title: "استكمال الفتح (89 هـ / 708 م): في عهد موسى بن نصير", note: "استُكمل فتح بلاد المغرب سنة 89 هـ / 708 م في عهد موسى بن نصير." }
+                            ]
+                        },
+                        {
+                            id: "b3-andalus",
+                            title: "فتح الأندلس (92 هـ / 711 م)",
+                            note: "عبور المسلمين إلى الأندلس سنة 92 هـ / 711 م.",
+                            color: "sky",
+                            expanded: false,
+                            children: [
+                                { id: "b3-an1", title: "العهد: الوليد بن عبد الملك (86 هـ - 96 هـ)", note: "تم فتح الأندلس في عهد الخليفة الوليد بن عبد الملك (86 هـ - 96 هـ)." },
+                                { id: "b3-an2", title: "القادة: طارق بن زياد وموسى بن نصير", note: "قاد فتح الأندلس كل من طارق بن زياد وموسى بن نصير." },
+                                { id: "b3-an3", title: "المعركة الحاسمة: معركة وادي لكة", note: "تم فتح الأندلس سنة 92 هـ / 711 م بعد الانتصار في معركة وادي لكة." }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    id: "branch-4",
+                    title: "التنظيم الإداري والمالي وأهم المعارك",
+                    note: "التنظيم الإداري والمالي في مصر والدولة الإسلامية وملخص المعارك الفاصلة.",
+                    color: "rose",
+                    expanded: true,
+                    children: [
+                        {
+                            id: "b4-admin",
+                            title: "النظام الإداري والمالي (في مصر والدولة)",
+                            note: "الموارد المالية والتنظيم الإداري في مصر والمناطق المفتوحة.",
+                            color: "rose",
+                            expanded: false,
+                            children: [
+                                { id: "b4-ad1", title: "الخراج", note: "الخراج: من ركائز النظام الإداري والمالي في مصر والدولة الإسلامية." },
+                                { id: "b4-ad2", title: "الجزية", note: "الجزية: من موارد النظام الإداري والمالي في البلاد المفتوحة." },
+                                { id: "b4-ad3", title: "العشور", note: "العشور: من موارد النظام الإداري والمالي." },
+                                { id: "b4-ad4", title: "أهل الذمة", note: "أهل الذمة: تنظيم أوضاع وحقوق غير المسلمين في ظل الدولة الإسلامية." }
+                            ]
+                        },
+                        {
+                            id: "b4-battles",
+                            title: "ملخص أهم المعارك الفاصلة",
+                            note: "أبرز المعارك الحاسمة في مسيرة الفتوحات الإسلامية.",
+                            color: "rose",
+                            expanded: false,
+                            children: [
+                                { id: "b4-ba1", title: "معركة القادسية (15 هـ) - ضد الفرس", note: "معركة القادسية سنة 15 هـ ضد الفرس الساسانيين." },
+                                { id: "b4-ba2", title: "معركة اليرموك (15 هـ / 636 م) - ضد الروم", note: "معركة اليرموك سنة 15 هـ / 636 م ضد الروم البيزنطيين." },
+                                { id: "b4-ba3", title: "معركة وادي لكة (92 هـ / 711 م) - فتح الأندلس", note: "معركة وادي لكة سنة 92 هـ / 711 م التي فتحت الطريق لفتح الأندلس." }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        };
+
+        // Color theme palettes matching NotebookLM calm tones
+        const colorStyles = {
+            indigo: {
+                border: "border-r-4 border-r-indigo-600 border-slate-200",
+                bg: "bg-indigo-600 text-white border-indigo-700",
+                badge: "bg-indigo-50 text-indigo-700 border-indigo-200",
+                stroke: "#4f46e5"
+            },
+            amber: {
+                border: "border-r-4 border-r-amber-500 border-slate-200",
+                bg: "bg-white text-slate-900",
+                badge: "bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100",
+                stroke: "#f59e0b"
+            },
+            emerald: {
+                border: "border-r-4 border-r-emerald-600 border-slate-200",
+                bg: "bg-white text-slate-900",
+                badge: "bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100",
+                stroke: "#059669"
+            },
+            sky: {
+                border: "border-r-4 border-r-sky-600 border-slate-200",
+                bg: "bg-white text-slate-900",
+                badge: "bg-sky-50 text-sky-700 border-sky-200 hover:bg-sky-100",
+                stroke: "#0284c7"
+            },
+            rose: {
+                border: "border-r-4 border-r-rose-500 border-slate-200",
+                bg: "bg-white text-slate-900",
+                badge: "bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100",
+                stroke: "#f43f5e"
+            }
+        };
+
+        let currentZoom = 1;
+        let activeRafId = null;
+
+        // ==================== RENDER TREE RECURSIVELY ====================
+        function renderNode(node, inheritedColor = "indigo", depth = 0) {
+            const nodeColor = node.color || inheritedColor;
+            const style = colorStyles[nodeColor] || colorStyles.indigo;
+            const hasChildren = Array.isArray(node.children) && node.children.length > 0;
+            const isRoot = depth === 0;
+
+            const wrapper = document.createElement("div");
+            wrapper.className = "tree-node-wrapper";
+            wrapper.dataset.nodeId = node.id;
+
+            // Node Card / Pill
+            const card = document.createElement("div");
+            card.id = `pill-${node.id}`;
+            card.dataset.color = nodeColor;
+
+            if (isRoot) {
+                card.className = `mind-pill relative rounded-2xl px-5 py-4 shadow-md border ${style.bg} min-w-[230px] max-w-[270px] cursor-pointer`;
+            } else if (depth === 1) {
+                card.className = `mind-pill relative rounded-xl px-4 py-3 shadow-sm border ${style.border} ${style.bg} min-w-[220px] max-w-[270px] cursor-pointer`;
+            } else if (depth === 2) {
+                card.className = `mind-pill relative rounded-xl px-3.5 py-2.5 shadow-sm border ${style.border} bg-white min-w-[210px] max-w-[280px] cursor-pointer`;
+            } else {
+                card.className = `mind-pill relative rounded-xl px-3.5 py-2 shadow-xs border border-slate-200/90 border-r-2 border-r-slate-300 bg-white/95 min-w-[200px] max-w-[330px] cursor-pointer hover:border-slate-300`;
+            }
+
+            // Inner flex row: text + expand/collapse button
+            const inner = document.createElement("div");
+            inner.className = "flex items-center justify-between gap-2.5";
+
+            const textBox = document.createElement("div");
+            textBox.className = "flex-1";
+
+            const titleEl = document.createElement("div");
+            titleEl.className = isRoot
+                ? "text-base sm:text-lg font-extrabold leading-snug"
+                : depth === 1
+                    ? "text-sm font-bold text-slate-900 leading-snug"
+                    : depth === 2
+                        ? "text-xs sm:text-sm font-bold text-slate-800 leading-snug"
+                        : "text-xs sm:text-[13px] font-medium text-slate-700 leading-relaxed";
+            titleEl.textContent = node.title;
+            textBox.appendChild(titleEl);
+
+            if (isRoot && node.subtitle) {
+                const subEl = document.createElement("p");
+                subEl.className = "text-[11px] text-indigo-100 mt-1.5 leading-relaxed font-normal";
+                subEl.textContent = node.subtitle;
+                textBox.appendChild(subEl);
+            }
+
+            inner.appendChild(textBox);
+
+            // Expand/Collapse Toggle Pill (`+` / `−`) with smooth icon rotation
+            if (hasChildren) {
+                const toggleBtn = document.createElement("button");
+                toggleBtn.type = "button";
+                toggleBtn.dataset.expanded = node.expanded ? "true" : "false";
+                toggleBtn.title = node.expanded ? "طي الفرع" : "توسيع الفرع";
+                toggleBtn.className = isRoot
+                    ? "toggle-btn w-6 h-6 rounded-full bg-white/20 hover:bg-white/30 text-white font-bold text-sm flex items-center justify-center shrink-0 transition-colors"
+                    : `toggle-btn w-6 h-6 rounded-full border text-xs font-extrabold flex items-center justify-center shrink-0 transition-colors ${style.badge}`;
+
+                const iconSpan = document.createElement("span");
+                iconSpan.className = "toggle-icon";
+                iconSpan.textContent = node.expanded ? "−" : "+";
+                toggleBtn.appendChild(iconSpan);
+
+                toggleBtn.addEventListener("click", (e) => {
+                    e.stopPropagation();
+                    toggleNodeAnimated(node);
+                });
+
+                inner.appendChild(toggleBtn);
+            }
+
+            card.appendChild(inner);
+
+            // Clicking card opens detail popover
+            card.addEventListener("click", () => {
+                openDrawer(node, nodeColor);
+            });
+
+            wrapper.appendChild(card);
+
+            // Children Container with Mobile Grid Accordion Shell
+            if (hasChildren) {
+                const shell = document.createElement("div");
+                shell.className = `tree-children-shell ${node.expanded ? "" : "collapsed"}`;
+                shell.id = `shell-${node.id}`;
+
+                const innerShell = document.createElement("div");
+                innerShell.className = "tree-children-inner";
+
+                const childrenContainer = document.createElement("div");
+                childrenContainer.className = "tree-children";
+                childrenContainer.id = `children-${node.id}`;
+
+                node.children.forEach((child) => {
+                    childrenContainer.appendChild(renderNode(child, nodeColor, depth + 1));
+                });
+
+                innerShell.appendChild(childrenContainer);
+                shell.appendChild(innerShell);
+                wrapper.appendChild(shell);
+            }
+
+            return wrapper;
+        }
+
+        // ==================== FLIP & SVG ANIMATION ENGINE ====================
+        function captureVisiblePillRects() {
+            const rects = new Map();
+            const scale = currentZoom;
+            document.querySelectorAll(".mind-pill").forEach((el) => {
+                const r = el.getBoundingClientRect();
+                if (r.width > 0 && r.height > 0) {
+                    rects.set(el.id, { left: r.left / scale, top: r.top / scale });
+                }
+            });
+            return rects;
+        }
+
+        function collectSubtreeIds(node, acc = new Set()) {
+            if (!node.children) return acc;
+            node.children.forEach((child) => {
+                acc.add(`pill-${child.id}`);
+                if (child.expanded) {
+                    collectSubtreeIds(child, acc);
+                }
+            });
+            return acc;
+        }
+
+        function runSvgSyncLoop(durationMs = 360) {
+            if (activeRafId) cancelAnimationFrame(activeRafId);
+            const start = performance.now();
+
+            function tick(now) {
+                drawBezierConnectors();
+                if (now - start < durationMs) {
+                    activeRafId = requestAnimationFrame(tick);
+                } else {
+                    activeRafId = null;
+                    drawBezierConnectors();
+                }
+            }
+            activeRafId = requestAnimationFrame(tick);
+        }
+
+        function toggleNodeAnimated(targetNode) {
+            const isMobile = window.innerWidth < 768;
+
+            // Mobile: smooth CSS Grid row accordion + icon rotation
+            if (isMobile) {
+                targetNode.expanded = !targetNode.expanded;
+                const shell = document.getElementById(`shell-${targetNode.id}`);
+                const pill = document.getElementById(`pill-${targetNode.id}`);
+                const btn = pill ? pill.querySelector(".toggle-btn") : null;
+                if (shell) {
+                    shell.classList.toggle("collapsed", !targetNode.expanded);
+                }
+                if (btn) {
+                    btn.dataset.expanded = targetNode.expanded ? "true" : "false";
+                    btn.title = targetNode.expanded ? "طي الفرع" : "توسيع الفرع";
+                    const icon = btn.querySelector(".toggle-icon");
+                    if (icon) icon.textContent = targetNode.expanded ? "−" : "+";
+                }
+                return;
+            }
+
+            // Desktop: Full FLIP reflow + staggered emergence/retraction + SVG stroke animation
+            const DURATION = 340;
+            const EASING = "cubic-bezier(0.22, 1, 0.36, 1)";
+            const scale = currentZoom;
+            const beforeRects = captureVisiblePillRects();
+
+            // Case A: Collapsing an expanded branch — animate children gliding back to parent first
+            if (targetNode.expanded) {
+                const parentEl = document.getElementById(`pill-${targetNode.id}`);
+                const pRect = parentEl ? parentEl.getBoundingClientRect() : null;
+                const collapsingIds = collectSubtreeIds(targetNode);
+
+                // Rotate toggle button immediately for instant tactile feedback
+                const btn = parentEl ? parentEl.querySelector(".toggle-btn") : null;
+                if (btn) {
+                    btn.dataset.expanded = "false";
+                    btn.title = "توسيع الفرع";
+                    const icon = btn.querySelector(".toggle-icon");
+                    if (icon) icon.textContent = "+";
+                }
+
+                // Retract SVG connectors belonging to the collapsing branch
+                collapsingIds.forEach((pillId) => {
+                    const path = document.querySelector(`#mindmap-svg path[data-target="${pillId}"]`);
+                    const dot = document.querySelector(`#mindmap-svg circle[data-target="${pillId}"]`);
+                    if (path) {
+                        const len = path.getTotalLength ? path.getTotalLength() : 160;
+                        path.style.transition = `stroke-dashoffset ${DURATION * 0.8}ms ${EASING}, opacity ${DURATION * 0.75}ms ease`;
+                        path.style.strokeDasharray = `${len}`;
+                        path.style.strokeDashoffset = `${len}`;
+                        path.style.opacity = "0";
+                    }
+                    if (dot) {
+                        dot.style.transition = `opacity ${DURATION * 0.5}ms ease`;
+                        dot.style.opacity = "0";
+                    }
+                });
+
+                // Glide collapsing pills back toward parent coordinates
+                if (pRect) {
+                    const pCenterX = (pRect.left + pRect.width / 2) / scale;
+                    const pCenterY = (pRect.top + pRect.height / 2) / scale;
+
+                    collapsingIds.forEach((pillId) => {
+                        const el = document.getElementById(pillId);
+                        if (!el) return;
+                        const r = el.getBoundingClientRect();
+                        const dx = pCenterX - (r.left + r.width / 2) / scale;
+                        const dy = pCenterY - (r.top + r.height / 2) / scale;
+
+                        el.style.transition = `transform ${DURATION * 0.85}ms ${EASING}, opacity ${DURATION * 0.7}ms ease`;
+                        el.style.transform = `translate(${dx}px, ${dy}px) scale(0.88)`;
+                        el.style.opacity = "0";
+                    });
+                }
+
+                setTimeout(() => {
+                    targetNode.expanded = false;
+                    renderMindMap({ skipSvg: true });
+                    animateReflowFromBefore(beforeRects, new Set(), null, DURATION, EASING);
+                }, DURATION * 0.72);
+
+                return;
+            }
+
+            // Case B: Expanding a collapsed branch
+            targetNode.expanded = true;
+            const emergingIds = collectSubtreeIds(targetNode);
+            renderMindMap({ skipSvg: true });
+
+            const parentEl = document.getElementById(`pill-${targetNode.id}`);
+            animateReflowFromBefore(beforeRects, emergingIds, parentEl, DURATION, EASING);
+        }
+
+        function animateReflowFromBefore(beforeRects, emergingIds, originParentEl, duration, easing) {
+            const scale = currentZoom;
+            const originRect = originParentEl ? originParentEl.getBoundingClientRect() : null;
+            const originCenterX = originRect ? (originRect.left + originRect.width / 2) / scale : 0;
+            const originCenterY = originRect ? (originRect.top + originRect.height / 2) / scale : 0;
+
+            let staggerIndex = 0;
+
+            document.querySelectorAll(".mind-pill").forEach((el) => {
+                const afterRect = el.getBoundingClientRect();
+                if (afterRect.width === 0) return;
+
+                // Newly emerging child nodes: emerge outward from parent anchor with stagger
+                if (emergingIds.has(el.id) && originRect) {
+                    const dx = originCenterX - (afterRect.left + afterRect.width / 2) / scale;
+                    const dy = originCenterY - (afterRect.top + afterRect.height / 2) / scale;
+                    const delay = Math.min(staggerIndex * 25, 150);
+                    staggerIndex++;
+
+                    el.style.transition = "none";
+                    el.style.transform = `translate(${dx}px, ${dy}px) scale(0.88)`;
+                    el.style.opacity = "0";
+
+                    requestAnimationFrame(() => {
+                        requestAnimationFrame(() => {
+                            el.style.transition = `transform ${duration}ms ${easing} ${delay}ms, opacity ${duration * 0.85}ms ease ${delay}ms`;
+                            el.style.transform = "translate(0px, 0px) scale(1)";
+                            el.style.opacity = "1";
+                        });
+                    });
+                    return;
+                }
+
+                // Existing sibling/ancestor nodes: smooth FLIP vertical/horizontal reflow
+                const prev = beforeRects.get(el.id);
+                if (prev) {
+                    const dx = prev.left - afterRect.left / scale;
+                    const dy = prev.top - afterRect.top / scale;
+                    if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) {
+                        el.style.transition = "none";
+                        el.style.transform = `translate(${dx}px, ${dy}px)`;
+
+                        requestAnimationFrame(() => {
+                            requestAnimationFrame(() => {
+                                el.style.transition = `transform ${duration}ms ${easing}`;
+                                el.style.transform = "translate(0px, 0px)";
+                            });
+                        });
+                    }
+                }
+            });
+
+            // Keep SVG Bezier paths smoothly synced frame-by-frame during node motion
+            runSvgSyncLoop(duration + 160);
+
+            // Animate stroke-dashoffset on newly drawn SVG paths
+            requestAnimationFrame(() => {
+                emergingIds.forEach((pillId, idx) => {
+                    const path = document.querySelector(`#mindmap-svg path[data-target="${pillId}"]`);
+                    const dot = document.querySelector(`#mindmap-svg circle[data-target="${pillId}"]`);
+                    const delay = Math.min(idx * 25, 150);
+                    if (path && path.getTotalLength) {
+                        const len = path.getTotalLength();
+                        path.style.strokeDasharray = `${len}`;
+                        path.style.strokeDashoffset = `${len}`;
+                        path.style.opacity = "0";
+                        requestAnimationFrame(() => {
+                            path.style.transition = `stroke-dashoffset ${duration}ms ${easing} ${delay}ms, opacity ${duration * 0.6}ms ease ${delay}ms`;
+                            path.style.strokeDashoffset = "0";
+                            path.style.opacity = "1";
+                        });
+                    }
+                    if (dot) {
+                        dot.style.opacity = "0";
+                        requestAnimationFrame(() => {
+                            dot.style.transition = `opacity ${duration * 0.7}ms ease ${delay + 80}ms`;
+                            dot.style.opacity = "1";
+                        });
+                    }
+                });
+            });
+
+            // Clean inline transform styles after animation completes so hover effects work cleanly
+            setTimeout(() => {
+                document.querySelectorAll(".mind-pill").forEach((el) => {
+                    el.style.transition = "";
+                    el.style.transform = "";
+                    el.style.opacity = "";
+                });
+            }, duration + 180);
+        }
+
+        function renderMindMap(options = {}) {
+            const rootMount = document.getElementById("mindmap-root");
+            rootMount.innerHTML = "";
+            rootMount.appendChild(renderNode(mindMapData, "indigo", 0));
+            if (!options.skipSvg) {
+                requestAnimationFrame(drawBezierConnectors);
+            }
+        }
+
+        // ==================== SVG BEZIER CONNECTORS (RTL) ====================
+        function drawBezierConnectors() {
+            const svg = document.getElementById("mindmap-svg");
+            const stage = document.getElementById("zoom-stage");
+            if (!svg || !stage || window.innerWidth < 768) {
+                if (svg) svg.innerHTML = "";
+                return;
+            }
+
+            const stageRect = stage.getBoundingClientRect();
+            const scale = currentZoom;
+            let paths = "";
+
+            function connectNode(node, inheritedColor = "indigo") {
+                if (!node.expanded || !node.children || node.children.length === 0) return;
+                const parentEl = document.getElementById(`pill-${node.id}`);
+                if (!parentEl) return;
+
+                const pRect = parentEl.getBoundingClientRect();
+                // In RTL horizontal layout: parent is on the right, child is on the left
+                // Start point: left-center edge of parent pill
+                const startX = (pRect.left - stageRect.left) / scale;
+                const startY = (pRect.top - stageRect.top + pRect.height / 2) / scale;
+
+                node.children.forEach((child) => {
+                    const childColor = child.color || inheritedColor;
+                    const strokeColor = (colorStyles[childColor] || colorStyles.indigo).stroke;
+                    const childEl = document.getElementById(`pill-${child.id}`);
+                    if (!childEl) return;
+
+                    const cRect = childEl.getBoundingClientRect();
+                    // End point: right-center edge of child pill
+                    const endX = (cRect.right - stageRect.left) / scale;
+                    const endY = (cRect.top - stageRect.top + cRect.height / 2) / scale;
+
+                    const deltaX = Math.abs(startX - endX) * 0.52;
+                    const cp1X = startX - deltaX;
+                    const cp2X = endX + deltaX;
+
+                    paths += `
+            <path data-target="pill-${child.id}" d="M ${startX} ${startY} C ${cp1X} ${startY}, ${cp2X} ${endY}, ${endX} ${endY}"
+                  fill="none" stroke="${strokeColor}" stroke-width="2" stroke-opacity="0.45" stroke-linecap="round" />
+            <circle data-target="pill-${child.id}" cx="${endX}" cy="${endY}" r="3" fill="${strokeColor}" fill-opacity="0.75" />
+          `;
+
+                    connectNode(child, childColor);
+                });
+            }
+
+            connectNode(mindMapData, "indigo");
+            svg.innerHTML = paths;
+        }
+
+        // ==================== EXPAND / COLLAPSE ALL ====================
+        function setAllExpanded(node, state, depth = 0) {
+            if (node.children && node.children.length > 0) {
+                // Keep root expanded when collapsing all so primary branches stay visible
+                node.expanded = depth === 0 ? true : state;
+                node.children.forEach((c) => setAllExpanded(c, state, depth + 1));
+            }
+        }
+
+        function expandAll() {
+            const isMobile = window.innerWidth < 768;
+            if (isMobile) {
+                setAllExpanded(mindMapData, true, 0);
+                document.querySelectorAll(".tree-children-shell").forEach((s) => s.classList.remove("collapsed"));
+                document.querySelectorAll(".toggle-btn").forEach((btn) => {
+                    btn.dataset.expanded = "true";
+                    btn.title = "طي الفرع";
+                    const icon = btn.querySelector(".toggle-icon");
+                    if (icon) icon.textContent = "−";
+                });
+                return;
+            }
+
+            const beforeRects = captureVisiblePillRects();
+            const previouslyVisible = new Set(beforeRects.keys());
+            setAllExpanded(mindMapData, true, 0);
+            renderMindMap({ skipSvg: true });
+
+            const emergingIds = new Set();
+            document.querySelectorAll(".mind-pill").forEach((el) => {
+                if (!previouslyVisible.has(el.id)) emergingIds.add(el.id);
+            });
+
+            const rootEl = document.getElementById("pill-root");
+            animateReflowFromBefore(beforeRects, emergingIds, rootEl, 360, "cubic-bezier(0.22, 1, 0.36, 1)");
+        }
+
+        function collapseAll() {
+            const isMobile = window.innerWidth < 768;
+            if (isMobile) {
+                setAllExpanded(mindMapData, false, 0);
+                document.querySelectorAll(".tree-children-shell").forEach((shell) => {
+                    if (shell.id !== "shell-root") shell.classList.add("collapsed");
+                });
+                document.querySelectorAll(".toggle-btn").forEach((btn) => {
+                    const isRootBtn = btn.closest("#pill-root") !== null;
+                    btn.dataset.expanded = isRootBtn ? "true" : "false";
+                    btn.title = isRootBtn ? "طي الفرع" : "توسيع الفرع";
+                    const icon = btn.querySelector(".toggle-icon");
+                    if (icon) icon.textContent = isRootBtn ? "−" : "+";
+                });
+                return;
+            }
+
+            const beforeRects = captureVisiblePillRects();
+            setAllExpanded(mindMapData, false, 0);
+            renderMindMap({ skipSvg: true });
+            animateReflowFromBefore(beforeRects, new Set(), null, 340, "cubic-bezier(0.22, 1, 0.36, 1)");
+        }
+
+        // ==================== PAN & ZOOM CONTROLS ====================
+        function adjustZoom(delta) {
+            currentZoom = Math.min(1.4, Math.max(0.65, +(currentZoom + delta).toFixed(2)));
+            applyZoom();
+        }
+
+        function applyZoom() {
+            const stage = document.getElementById("zoom-stage");
+            const label = document.getElementById("zoom-label");
+            stage.style.transform = `scale(${currentZoom})`;
+            if (label) label.textContent = `${Math.round(currentZoom * 100)}%`;
+            requestAnimationFrame(drawBezierConnectors);
+        }
+
+        function resetView() {
+            currentZoom = 1;
+            applyZoom();
+            const viewport = document.getElementById("canvas-viewport");
+            viewport.scrollTo({ top: 0, left: 0, behavior: "smooth" });
+            closeDrawer();
+        }
+
+        // Drag-to-pan on desktop canvas
+        (function enableDragPan() {
+            const viewport = document.getElementById("canvas-viewport");
+            let isDown = false;
+            let startX = 0;
+            let startY = 0;
+            let scrollLeft = 0;
+            let scrollTop = 0;
+
+            viewport.addEventListener("mousedown", (e) => {
+                if (e.target.closest(".mind-pill") || e.target.closest("button")) return;
+                isDown = true;
+                startX = e.pageX - viewport.offsetLeft;
+                startY = e.pageY - viewport.offsetTop;
+                scrollLeft = viewport.scrollLeft;
+                scrollTop = viewport.scrollTop;
+            });
+
+            window.addEventListener("mouseup", () => {
+                isDown = false;
+            });
+
+            viewport.addEventListener("mousemove", (e) => {
+                if (!isDown) return;
+                e.preventDefault();
+                const x = e.pageX - viewport.offsetLeft;
+                const y = e.pageY - viewport.offsetTop;
+                viewport.scrollLeft = scrollLeft - (x - startX);
+                viewport.scrollTop = scrollTop - (y - startY);
+            });
+        })();
+
+        // ==================== DETAIL POPOVER / DRAWER ====================
+        const branchNames = {
+            indigo: "المحور الرئيسي",
+            amber: "أسباب الفتوحات والسياق العام",
+            emerald: "فتوحات العرب (إيران وبيزنطة)",
+            sky: "مصر وبلاد المغرب والأندلس",
+            rose: "التنظيم الإداري والمالي والمعارك"
+        };
+
+        const dotColors = {
+            indigo: "bg-indigo-600",
+            amber: "bg-amber-500",
+            emerald: "bg-emerald-600",
+            sky: "bg-sky-600",
+            rose: "bg-rose-500"
+        };
+
+        function openDrawer(node, color) {
+            const drawer = document.getElementById("detail-drawer");
+            document.getElementById("drawer-title").textContent = node.title;
+            document.getElementById("drawer-note").textContent = node.note || node.title;
+            document.getElementById("drawer-category").textContent = branchNames[color] || "تفاصيل الملاحظة";
+            document.getElementById("drawer-dot").className = `w-3 h-3 rounded-full shrink-0 ${dotColors[color] || "bg-indigo-600"}`;
+
+            drawer.classList.remove("translate-y-[120%]", "opacity-0", "pointer-events-none");
+        }
+
+        function closeDrawer() {
+            const drawer = document.getElementById("detail-drawer");
+            drawer.classList.add("translate-y-[120%]", "opacity-0", "pointer-events-none");
+        }
+
+        // ==================== INITIALIZE & LISTENERS ====================
+        window.addEventListener("DOMContentLoaded", () => {
+            renderMindMap();
+            if (document.fonts && document.fonts.ready) {
+                document.fonts.ready.then(() => {
+                    drawBezierConnectors();
+                });
+            }
+        });
+
+        window.addEventListener("resize", () => {
+            drawBezierConnectors();
+        });
+    </script>
+</body>
+
+</html>
